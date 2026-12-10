@@ -161,3 +161,6 @@ vite.config.ts.timestamp-*
 .DS_Store
 .claude/settings.local.json
 cookies.txt
+
+# Claude Code local config
+.claude/

@@ -1,5 +1,7 @@
 # Full-Stack Auth Test Task
 
+![CI](https://github.com/maged-web/Full_Stack_Test_Task/actions/workflows/ci.yml/badge.svg)
+
 Sign up, sign in, and a protected welcome page. NestJS + MongoDB backend, React + Vite frontend, httpOnly-cookie JWT auth.
 
 ## Prerequisites
