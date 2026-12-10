@@ -3,28 +3,29 @@
 Full-stack auth test task: sign up, sign in, protected welcome page. Graded on functionality, security, code quality, and **delivery speed** (a few hours). Keep it small, clean, and production-sensible. **No over-engineering.**
 
 ## Stack
-- `backend/`: NestJS, TypeScript (strict), MongoDB via `@nestjs/mongoose`, `class-validator`, `@nestjs/config`, `@nestjs/jwt`, `argon2`, `helmet`, `@nestjs/throttler`, `nestjs-pino`, `@nestjs/swagger`, `cookie-parser`
+- `backend/`: NestJS, TypeScript (strict), MongoDB via `@nestjs/mongoose`, `class-validator`, `@nestjs/config`, `@nestjs/jwt`, `argon2`, `helmet`, `@nestjs/throttler`, `nestjs-pino`, `@nestjs/swagger`, `cookie-parser`, `class-transformer`. ESM (relative imports end in `.js`), Vitest (`vi.fn()`), oxlint.
 - `frontend/`: React + Vite + TypeScript (strict), `react-router-dom`, `react-hook-form` + `zod`, Tailwind
 - Root: `docker-compose.yml` (mongo + api + web), `.github/workflows/ci.yml`, `README.md`, `AI.md`
 
 ## API contract (source of truth)
-Base path `/api`. All errors: `{ statusCode, message, error }`.
+Base path `/api`. All errors: `{ statusCode, message: string | string[], error }` (array for validation errors).
 - `POST /api/auth/signup` `{ email, name, password }` → 201 `{ user }` + sets auth cookie. 409 if email exists.
 - `POST /api/auth/signin` `{ email, password }` → 200 `{ user }` + sets auth cookie. 401 `"Invalid email or password"` (same message for unknown email and wrong password).
 - `POST /api/auth/logout` → 204, clears cookie.
 - `GET /api/users/me` (protected) → 200 `{ user }`, 401 otherwise.
-- `GET /api/health` → 200.
+- `GET /api/health` → 200 `{ status, db }`, 503 if DB is down.
 - `user` = `{ id, email, name, createdAt }`. Never return the password hash.
 
 ## Validation rules (must be identical FE and BE)
-- email: valid format, trimmed, lowercased; unique index in DB
+- email: valid format, max 254, trimmed, lowercased; unique index in DB
 - name: trimmed, 3–50 chars
 - password: 8–64 chars, ≥1 letter, ≥1 number, ≥1 special char
   regex: `^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,64}$`
+- These rules apply to signup. Signin only checks email format and a non-empty password (≤64), with no complexity regex.
 
 ## Auth design (decided — do not change without asking)
-- JWT in **httpOnly** cookie, `SameSite=Lax`, `Secure` in production, expiry from env (default 1h). No refresh tokens.
-- Frontend calls the API via Vite dev proxy `/api` → same origin; `fetch` with `credentials: 'include'`.
+- JWT in **httpOnly** cookie, `SameSite=Lax`, `Secure` in production, expiry from env `JWT_EXPIRES_IN_SECONDS` (default 3600). No refresh tokens. `JWT_SECRET` ≥32 chars, HS256 only.
+- Frontend calls the API via Vite dev proxy `/api` → same origin; `fetch` with `credentials: 'include'`. In production the web container (nginx) proxies `/api` to api; same origin, no CORS.
 - Password hashed with argon2. Schema field `password` has `select: false`.
 - Custom `JwtAuthGuard` (no passport). Rate-limit signin/signup.
 
