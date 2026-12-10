@@ -23,7 +23,7 @@ Sign up, sign in, and a protected welcome page. NestJS + MongoDB backend, React 
 3. Open http://localhost — nginx serves the built frontend and proxies `/api` to the backend container, so
    both are same-origin and no CORS configuration is needed.
 
-Services: `mongo` (27017, with a healthcheck), `api` (NestJS, internal only), `web` (nginx + static build, port 80).
+Services: `mongo` (internal only, with a healthcheck), `api` (NestJS, internal only), `web` (nginx + static build, port 80).
 
 ## Run in dev mode (without Docker)
 
@@ -34,7 +34,11 @@ cp .env.example .env   # set JWT_SECRET to 32+ random characters
 npm install
 npm run start:dev
 ```
-Needs a MongoDB instance reachable at `MONGODB_URI` (e.g. `docker compose up mongo` for just the database).
+Needs a MongoDB instance reachable at `MONGODB_URI`. The compose file does not publish Mongo's port, so for
+dev either use a local MongoDB or run a throwaway one bound to loopback:
+```
+docker run -d --name auth-mongo-dev -p 127.0.0.1:27017:27017 mongo:7
+```
 
 Frontend:
 ```
@@ -80,8 +84,11 @@ Base path `/api`. Errors: `{ statusCode, message, error }` (`message` is an arra
   expires, the user signs in again. This keeps the auth surface small for a task of this scope, at the cost
   of users needing to re-authenticate instead of getting a silent refresh.
 - **Same error message for unknown email vs. wrong password.** Both cases return 401 `"Invalid email or
-  password"` on signin, so the API never reveals whether an email address is registered (prevents account
-  enumeration).
+  password"` on signin, so sign-in never reveals whether an email address is registered.
+- **Account enumeration via signup is an accepted trade-off.** Signup returns 409 when the email already
+  exists, so a caller can probe for registered emails there. This keeps the UX clear ("an account with this
+  email already exists") and is limited by the 10 requests/minute/IP rate limit on signup. Avoiding it
+  would require email verification, which is out of scope.
 - **No global 401 interceptor on the frontend.** Session state is restored once via `GET /api/users/me` on
   app load. A 401 from that call simply means "not signed in" and routes to `/signin`; later 401s from other
   calls are handled locally by whichever request triggered them rather than through a global redirect, which
