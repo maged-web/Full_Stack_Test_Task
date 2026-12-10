@@ -12,5 +12,24 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    build: ./backend
+    container_name: auth-api
+    env_file: ./backend/.env
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/auth
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    container_name: auth-web
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+
 volumes:
   mongo-data:
