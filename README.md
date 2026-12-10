@@ -4,7 +4,7 @@ Sign up, sign in, and a protected welcome page. NestJS + MongoDB backend, React 
 
 ## Prerequisites
 
-- Node.js 20+ and npm (for running the apps outside Docker)
+- Node.js 22+ and npm (for running the apps outside Docker; `nestjs-pino` and the frontend's `jsdom`/`undici` test stack both require it)
 - Docker and Docker Compose (for running everything together)
 
 ## Run everything with Docker Compose
