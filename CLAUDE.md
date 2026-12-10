@@ -4,8 +4,9 @@ Full-stack auth test task: sign up, sign in, protected welcome page. Graded on f
 
 ## Stack
 - `backend/`: NestJS, TypeScript (strict), MongoDB via `@nestjs/mongoose`, `class-validator`, `@nestjs/config`, `@nestjs/jwt`, `argon2`, `helmet`, `@nestjs/throttler`, `nestjs-pino`, `@nestjs/swagger`, `cookie-parser`, `class-transformer`. ESM (relative imports end in `.js`), Vitest (`vi.fn()`), oxlint.
-- `frontend/`: React + Vite + TypeScript (strict), `react-router-dom`, `react-hook-form` + `zod`, Tailwind
+- `frontend/`: React + Vite + TypeScript (strict), `react-router-dom`, `react-hook-form` + `zod` + `@hookform/resolvers`, Tailwind v4 via `@tailwindcss/vite`. ESLint, Vitest + Testing Library (jsdom).
 - Root: `docker-compose.yml` (mongo + api + web), `.github/workflows/ci.yml`, `README.md`, `AI.md`
+
 
 ## API contract (source of truth)
 Base path `/api`. All errors: `{ statusCode, message: string | string[], error }` (array for validation errors).
@@ -32,8 +33,10 @@ Base path `/api`. All errors: `{ statusCode, message: string | string[], error }
 ## Conventions
 - Backend: feature modules (`auth`, `users`, `health`). Controllers thin; logic in services. DTOs with class-validator. Global `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })`. Env validated at boot (fail fast). Handle Mongo duplicate key (11000) → 409.
 - Frontend: `src/api/` (typed fetch client), `src/features/auth/` (schemas, forms, AuthContext), `src/pages/`, `src/components/`. `ProtectedRoute` + `GuestRoute`. Show field errors and API errors.
+- Frontend routes: `/signin`, `/signup` (GuestRoute), `/` welcome (ProtectedRoute). The welcome page shows the exact text `Welcome to the application.`; any greeting goes in a separate element. Session is restored with `GET /api/users/me` on load; no global 401 interceptor. Validation constants are mirrored from `backend/src/common/validation.ts`.
 - No `any`. No commented-out code. No new dependency without stating why.
 - No repositories/CQRS/abstract base classes/generic layers. YAGNI.
+- Vite dev proxy target for `/api` comes from `VITE_API_PROXY_URL` (defaults to `http://localhost:3000` in `.env.development` / `.env.example`), not hardcoded in `vite.config.ts`. This becomes the backend's container hostname in Docker.
 
 ## Commands
 - backend: `npm run lint`, `npm run build`, `npm test`, `npm run test:e2e`
